@@ -5,8 +5,9 @@ xdg_data_dir := `echo "${XDG_DATA_HOME:-$HOME/.local/share}/pinnacle"`
 
 lua_version := "5.4"
 
-# dirty trick until just's which() is stabilized.
+# TODO: Use just's native which() to resolve the executable path once it is implemented.
 luarocks := `which luarocks 2>/dev/null || true`
+
 luarocks_full := if luarocks != "" { `luarocks path --help | grep -- "--full " || true`  } else { "" }
 
 local_lua_path := x"$HOME/.luarocks/share/lua/" + lua_version + x"/?.lua;$HOME/.luarocks/share/lua/" + lua_version + "/?.init.lua;"
