@@ -21,11 +21,42 @@ install-protos:
     mkdir -p "{{xdg_data_dir}}"
     cp -r "{{rootdir}}/api/protobuf" "${proto_dir}"
 
+
+
+
+
 # Install the Lua library (requires Luarocks)
 install-lua-lib: gen-lua-pb-defs
     #!/usr/bin/env bash
-    cd "{{rootdir}}/api/lua"
-    luarocks make --local --deps-mode "order" --lua-version "{{lua_version}}" pinnacle-api-dev-1.rockspec "LUA_INCDIR=/usr/include/lua{{lua_version}}"
+    . /etc/os-release
+
+    #simple condition that detects what distro it is
+    # TODO: Add more distro speciffic paths 
+    # TODO: Add support to custom locations
+    # TODO: Add testing for other distros
+
+    if [ "$ID" = "debian" ] && [ "$VERSION_ID" = "13" ]; then
+        echo "Debian 13 detected - installing it debian way..."
+        # Debian 13-specific installation
+
+        cd "{{rootdir}}/api/lua"
+        luarocks make --local --deps-mode "order" --lua-version "{{lua_version}}" pinnacle-api-dev-1.rockspec "LUA_INCDIR=/usr/include/lua{{lua_version}}"
+
+    # NOTE: This is an example of how to use this condition for other distributions.
+    # Feel free to add more. My work here is done, since I'm a Debian-only weirdo. //skorakora
+
+    #else if [ "$ID" = <distro ID> ] && [ "$VERSION_ID" = <Distro version ID. ]; then
+    #    echo "<Distro name> detected - installing it <Distro name> way 
+    #    # Instalation specific to the specific distrubution...
+
+    else
+        echo "Debian 13 not detected - installing it normal way" # TODO: Change this later when other distros are implemented to avoid misinformation on logs
+        # Normal installation for luarocks that is distro independent and customizable
+
+        cd "{{rootdir}}/api/lua"
+        luarocks make --local --deps-mode "order" --lua-version "{{lua_version}}" pinnacle-api-dev-1.rockspec
+    fi
+
 
 # Remove installed configs and the Lua API (requires Luarocks)
 clean: clean-snowcap
