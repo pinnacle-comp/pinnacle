@@ -19,7 +19,6 @@
   rustc,
   cargo,
   makeWrapper,
-  callPackage,
   libglvnd,
   autoPatchelfHook,
   libxcursor,
@@ -27,59 +26,13 @@
   libxrandr,
   libx11,
 }:
-let
-  buildRustConfig = callPackage ./pinnacle-config.nix { };
 
-  meta = {
-    description = "A WIP Smithay-based Wayland compositor, inspired by AwesomeWM and configured in Lua or Rust";
-    homepage = "https://pinnacle-comp.github.io/pinnacle/";
-    license = lib.licenses.gpl3;
-    maintainers = [ "pinnacle-comp" ];
-  };
+rustPlatform.buildRustPackage (finalAttrs: {
+  pname = "pinnacle-server";
   version = "0.2.3";
 
-  lua-client-api = lua54Packages.buildLuarocksPackage rec {
-    inherit meta version;
-    pname = "pinnacle-client-api";
-    src = lib.fileset.toSource {
-      root = ../..;
-      # we should probably filter out parts of the repo that aren't relevant but this at least works
-      fileset = lib.fileset.unions [
-        ../../api
-        ../../snowcap
-      ];
-    };
-    sourceRoot = "${src.name}/api/lua";
-    knownRockspec = ../../api/lua/rockspecs/pinnacle-api-0.2.2-1.rockspec;
-    propagatedBuildInputs = with lua54Packages; [
-      cqueues
-      http
-      lua-protobuf
-      compat53
-      luaposix
-    ];
-
-    postInstall = ''
-      mkdir -p $out/share/pinnacle/protobuf/pinnacle
-      cp -rL --no-preserve ownership,mode ../../api/protobuf/pinnacle $out/share/pinnacle/protobuf
-      mkdir -p $out/share/pinnacle/snowcap/protobuf/snowcap
-      cp -rL --no-preserve ownership,mode ../../snowcap/api/protobuf/snowcap $out/share/pinnacle/snowcap/protobuf
-      mkdir -p $out/share/pinnacle/protobuf/google
-      cp -rL --no-preserve ownership,mode ../../api/protobuf/google $out/share/pinnacle/protobuf
-      mkdir -p $out/share/pinnacle/snowcap/protobuf/google
-      cp -rL --no-preserve ownership,mode ../../snowcap/api/protobuf/google $out/share/pinnacle/snowcap/protobuf
-      find $out/share/pinnacle
-    '';
-  };
-in
-rustPlatform.buildRustPackage (finalAttrs: {
-  inherit version;
-  meta = meta // {
-    mainProgram = "pinnacle";
-  };
-
-  pname = "pinnacle-server";
   src = ../..;
+
   cargoLock = {
     lockFile = "${../..}/Cargo.lock";
     # as we're not in-tree in nixpkgs right now, we don't benefit from the public nix subsituters.
@@ -115,7 +68,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     protobuf
     lua54Packages.luarocks
     lua5_4
-    lua-client-api
+    finalAttrs.finalPackage.passthru.lua-client-api
     git
     wayland
     makeWrapper
@@ -171,8 +124,90 @@ rustPlatform.buildRustPackage (finalAttrs: {
       ]
       ++ (extraLuaPackages ps)
     );
-    inherit buildRustConfig;
     providedSessions = [ "pinnacle" ];
-    lua-client-api = lua-client-api;
+    lua-client-api = lua54Packages.buildLuarocksPackage {
+      pname = "pinnacle-client-api";
+      inherit (finalAttrs) version;
+      src = lib.fileset.toSource {
+        root = ../..;
+        # we should probably filter out parts of the repo that aren't relevant but this at least works
+        fileset = lib.fileset.unions [
+          ../../api
+          ../../snowcap
+        ];
+      };
+      sourceRoot = "${finalAttrs.src.name}/api/lua";
+      knownRockspec = "rockspecs/pinnacle-api-0.2.2-1.rockspec";
+      propagatedBuildInputs = with lua54Packages; [
+        cqueues
+        http
+        lua-protobuf
+        compat53
+        luaposix
+      ];
+
+      postInstall = ''
+        mkdir -p $out/share/pinnacle/protobuf/pinnacle
+        cp -rL --no-preserve ownership,mode ../../api/protobuf/pinnacle $out/share/pinnacle/protobuf
+        mkdir -p $out/share/pinnacle/snowcap/protobuf/snowcap
+        cp -rL --no-preserve ownership,mode ../../snowcap/api/protobuf/snowcap $out/share/pinnacle/snowcap/protobuf
+        mkdir -p $out/share/pinnacle/protobuf/google
+        cp -rL --no-preserve ownership,mode ../../api/protobuf/google $out/share/pinnacle/protobuf
+        mkdir -p $out/share/pinnacle/snowcap/protobuf/google
+        cp -rL --no-preserve ownership,mode ../../snowcap/api/protobuf/google $out/share/pinnacle/snowcap/protobuf
+        find $out/share/pinnacle
+      '';
+
+      meta = {
+        description = "Lua API package for Pinnacle Compositor";
+        homepage = "https://pinnacle-comp.github.io/lua-reference/main/classes/pinnacle";
+        inherit (finalAttrs.meta) license maintainers;
+      };
+    };
+
+    buildRustConfig =
+      args:
+      rustPlatform.buildRustPackage (
+        rustFinalAttrs:
+        args
+        // {
+          inherit (finalAttrs)
+            pname
+            version
+            src
+            cargoLock
+            ;
+
+          PINNACLE_PROTOBUF_API_DEFS = ../../api/protobuf;
+          PINNACLE_PROTOBUF_SNOWCAP_API_DEFS = ../../snowcap/api/protobuf;
+
+          nativeBuildInputs = [
+            protobuf
+            pkg-config
+          ];
+          buildInputs = [
+            seatd.dev
+            libxkbcommon
+            libinput
+            lua5_4
+            libdisplay-info
+            libgbm
+          ];
+
+          meta = {
+            description = "Rust configuration of Pinnacle Compositor";
+            homepage = "https://pinnacle-comp.github.io/rust-reference/main/pinnacle_api/";
+            inherit (finalAttrs.meta) license maintainers;
+          };
+        }
+      );
+  };
+
+  meta = {
+    description = "A WIP Smithay-based Wayland compositor, inspired by AwesomeWM and configured in Lua or Rust";
+    homepage = "https://pinnacle-comp.github.io/pinnacle/";
+    license = lib.licenses.gpl3;
+    maintainers = with lib.maintainers; [ cassandracomar ];
+    mainProgram = "pinnacle";
   };
 })
