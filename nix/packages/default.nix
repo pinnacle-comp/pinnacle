@@ -13,7 +13,7 @@
   mesa,
   xwayland,
   libinput,
-  libdisplay-info,
+  libdisplay-info_0_3,
   git,
   libgbm,
   rustc,
@@ -59,6 +59,15 @@ let
       luaposix
     ];
 
+    postConfigure = ''
+      substituteInPlace "$rockspecFilename" \
+        --replace-fail '"compat53 ~> 0.14"' '"compat53 >= 0.13, < 0.16,"'
+      substituteInPlace "$rockspecFilename" \
+        --replace-fail '"cqueues ~> 20200726"' '"cqueues ~> 20261006"'
+      substituteInPlace "$rockspecFilename" \
+        --replace-fail '"luaposix ~> 36.3"' '"luaposix ~> 37.0"'
+    '';
+
     postInstall = ''
       mkdir -p $out/share/pinnacle/protobuf/pinnacle
       cp -rL --no-preserve ownership,mode ../../api/protobuf/pinnacle $out/share/pinnacle/protobuf
@@ -99,7 +108,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libinput
     mesa
     xwayland
-    libdisplay-info
+    libdisplay-info_0_3
     libgbm
     lua5_4
 
