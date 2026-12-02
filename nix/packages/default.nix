@@ -13,7 +13,7 @@
   mesa,
   xwayland,
   libinput,
-  libdisplay-info,
+  libdisplay-info_0_3,
   git,
   libgbm,
   rustc,
@@ -38,7 +38,15 @@ let
   };
   version = "0.2.3";
 
-  lua-client-api = lua54Packages.buildLuarocksPackage rec {
+  buildLuarocksPackage =
+    args:
+    (lua54Packages.buildLuarocksPackage args).overrideAttrs (old: {
+      postConfigure = (old.postConfigure or "") + ''
+        sed -i 's/\~>/>=/g' "$rockspecFilename"
+      '';
+    });
+
+  lua-client-api = buildLuarocksPackage rec {
     inherit meta version;
     pname = "pinnacle-client-api";
     src = lib.fileset.toSource {
@@ -99,7 +107,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     libinput
     mesa
     xwayland
-    libdisplay-info
+    libdisplay-info_0_3
     libgbm
     lua5_4
 
