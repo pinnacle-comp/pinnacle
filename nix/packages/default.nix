@@ -65,7 +65,9 @@ let
       substituteInPlace "$rockspecFilename" \
         --replace-fail '"cqueues ~> 20200726"' '"cqueues ~> 20261006"'
       substituteInPlace "$rockspecFilename" \
-        --replace-fail '"luaposix ~> 36.3"' '"luaposix ~> 37.0"'
+        --replace-fail '"luaposix ~> 36.3"' '"luaposix >= 37.0, < 40.0"'
+      substituteInPlace "$rockspecFilename" \
+        --replace-fail '"lua-protobuf ~> 0.5"' '"lua-protobuf >= 0.5, < 0.7"'
     '';
 
     postInstall = ''
