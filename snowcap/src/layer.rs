@@ -200,6 +200,16 @@ impl SnowcapLayer {
     }
 
     pub fn draw_if_scheduled(&mut self) {
+        // A buffer attached before the initial configure is a protocol error,
+        // which kills Snowcap's connection and with it Pinnacle. A redraw asked
+        // for in that window (a view request, a message) stays scheduled and is
+        // drawn once the configure arrives.
+        if matches!(
+            self.initial_configure,
+            InitialConfigureState::PreConfigure(_)
+        ) {
+            return;
+        }
         self.surface.draw_if_scheduled();
     }
 
